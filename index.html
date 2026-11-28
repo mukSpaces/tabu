@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#0f1226"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>Tabu Odası</title>
+<style>
+:root{--bg:#0f1226;--card:#1b1f3b;--card2:#252a4f;--tx:#f4f5ff;--mut:#9aa0c9;--a:#2ad4c0;--b:#ff6b6b;--y:#ffd23f;--ok:#2ecc71;--bad:#ff4d6d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100%}
+#app{max-width:520px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));min-height:100vh}
+h1{font-size:30px;margin:6px 0 2px}h2{font-size:18px;margin:16px 0 8px}
+small,.mut{color:var(--mut)}p{line-height:1.45}
+.box{background:var(--card);border-radius:16px;padding:14px;margin:10px 0}
+input[type=text]{width:100%;padding:14px;border-radius:12px;border:2px solid var(--card2);background:#12152d;color:var(--tx);font-size:17px}
+input[type=text]:focus{outline:none;border-color:var(--y)}
+.btn{display:block;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--card2);color:var(--tx);font-size:17px;font-weight:700;padding:12px;margin:8px 0;cursor:pointer}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.4}
+.btn.pri{background:var(--y);color:#222}.btn.ok{background:var(--ok);color:#06210f}.btn.bad{background:var(--bad)}.btn.ghost{background:transparent;border:2px solid var(--card2)}
+.btn.sm{min-height:40px;font-size:14px;width:auto;display:inline-block;padding:8px 12px;margin:3px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:8px 12px;border-radius:20px;background:var(--card2);font-size:14px;cursor:pointer;user-select:none}.chip.on{background:var(--y);color:#222;font-weight:700}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tcol{border-radius:14px;padding:10px;background:var(--card)}.tcol.t0{border-top:5px solid var(--a)}.tcol.t1{border-top:5px solid var(--b)}
+.pl{padding:6px 4px;border-bottom:1px solid var(--card2);font-size:15px}.pl.off{opacity:.45}.pl.me{font-weight:800}
+.code{font-size:44px;letter-spacing:8px;font-weight:900;text-align:center;color:var(--y)}
+.qr{background:#fff;border-radius:12px;padding:6px;width:170px;margin:8px auto}.qr svg{width:100%;height:auto;display:block}
+.sb{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:4px 0 10px}
+.sb>div{border-radius:14px;padding:8px;text-align:center;background:var(--card)}.sb b{font-size:30px;display:block}.sb .on{outline:3px solid var(--y)}
+.sb .t0{border-bottom:4px solid var(--a)}.sb .t1{border-bottom:4px solid var(--b)}
+.sb .mid{background:none;padding:0}#tm{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums}#tm.low{color:var(--bad)}
+.cardv{background:#fffbea;color:#1c1c2b;border-radius:22px;padding:18px;text-align:center;margin:8px 0;box-shadow:0 8px 0 #c9b458}
+.cardv .cat{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#8a7a2a}.cardv .target{font-size:36px;font-weight:900;margin:6px 0 10px;word-break:break-word}
+.cardv ul{list-style:none;margin:0;padding:10px 0 0;border-top:2px dashed #d8c870}.cardv li{font-size:22px;font-weight:700;color:#c0173a;padding:5px 0}
+.cardv.mini .target{font-size:26px}.cardv.mini li{font-size:16px;display:inline-block;margin:2px 8px}
+.big{font-size:64px;text-align:center;margin:20px 0 4px}.ctr{text-align:center}
+#cd{position:fixed;inset:0;background:rgba(15,18,38,.92);display:none;align-items:center;justify-content:center;font-size:140px;font-weight:900;color:var(--y);z-index:20}
+#flash{position:fixed;left:0;right:0;top:0;z-index:30;text-align:center;padding:max(14px,env(safe-area-inset-top)) 12px 14px;font-weight:900;font-size:26px;transform:translateY(-120%);transition:transform .2s}
+#flash.show{transform:translateY(0)}#flash small{display:block;font-size:14px;font-weight:600;color:inherit;opacity:.9}
+#flash.ok{background:var(--ok);color:#06210f}#flash.taboo{background:var(--bad)}#flash.pass{background:#6c63ff}#flash.undo{background:#999;color:#111}
+.banner{background:var(--bad);border-radius:10px;padding:8px;text-align:center;font-size:14px;margin-bottom:8px}
+.log div{padding:7px 4px;border-bottom:1px solid var(--card2);display:flex;justify-content:space-between}
+.r-ok{color:var(--ok)}.r-taboo{color:var(--bad)}.r-pass{color:#9a93ff}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--card2)}th:first-child,td:first-child{text-align:left}
+.heard{min-height:20px;font-size:14px;color:var(--mut);text-align:center;margin:6px 0}
+.mic{background:var(--card2)}.mic.on{background:var(--y);color:#222}
+</style></head><body><div id="app"></div><div id="flash"></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+/* ================= ÇEKİRDEK: KART VERİSİ + EŞLEŞTİRİCİ + OYUN MOTORU ================= */
+const CAT_RAW = {
+"Genel Kültür": `Atatürk|Cumhuriyet,Mustafa Kemal,Gazi,Kurtuluş Savaşı,Anıtkabir
+İstanbul|Boğaz,Ayasofya,Galata,Marmara,Vapur
+Ay|Gökyüzü,Uydu,Dünya,Gece,Dolunay
+Güneş|Işık,Gün,Yıldız,Sıcak,Doğmak
+Deprem|Fay,Sarsıntı,Richter,Enkaz,Yer
+Piramit|Mısır,Firavun,Mumya,Üçgen,Giza
+Okyanus|Deniz,Atlantik,Büyük,Dalga,Mavi
+Kütüphane|Kitap,Ödünç,Okumak,Sessiz,Raf
+Müze|Sergi,Eser,Tarih,Gezmek,Bilet
+Yanardağ|Lav,Patlamak,Krater,Magma,Dağ
+Dünya|Gezegen,Küre,Harita,Yaşamak,Uzay
+Para|Lira,Cüzdan,Harcamak,Banka,Nakit
+Seçim|Oy,Sandık,Aday,Parti,Cumhurbaşkanı
+Bayrak|Kırmızı,Ay Yıldız,Direk,Dalgalanmak,Ülke
+Olimpiyat|Madalya,Spor,Dört Yıl,Halka,Atlet
+Dinozor|Fosil,Soyu Tükenmiş,Jurassic,Büyük,Sürüngen
+Çöl|Kum,Sahara,Deve,Sıcak,Vaha
+Kıta|Asya,Avrupa,Afrika,Okyanus,Ülke
+Savaş|Asker,Silah,Barış,Düşman,Cephe
+Enerji|Elektrik,Güç,Petrol,Santral,Kaynak
+Doğal Gaz|Boru Hattı,Kombi,Yakıt,Petrol,Isınma
+Rüzgar|Esmek,Türbin,Fırtına,Hava,Yel
+Nobel|Ödül,Bilim,İsveç,Barış,Kazanmak
+Mitoloji|Tanrı,Efsane,Yunan,Olimpos,Hikaye
+Gezegen|Mars,Dünya,Güneş,Uzay,Yörünge`,
+"Sinema-Dizi": `Yeşilçam|Türk Filmi,Eski,Siyah Beyaz,Sinema,Kemal Sunal
+Oscar|Ödül,Heykelcik,Hollywood,Film,Akademi
+Kamera|Çekim,Film,Fotoğraf,Lens,Görüntü
+Senaryo|Yazmak,Film,Diyalog,Hikaye,Yazar
+Yönetmen|Film,Kamera,Aksiyon,Çekim,Set
+Fragman|Film,Tanıtım,Önizleme,Gösterim,Kısa
+Korku Filmi|Korkmak,Hayalet,Çığlık,Karanlık,Gerilim
+Komedi|Gülmek,Espri,Mizah,Komik,Eğlence
+Süper Kahraman|Pelerin,Güç,Maske,Kötü,Kurtarmak
+Altyazı|Film,Çeviri,Yabancı,Okumak,Ekran
+Dublaj|Ses,Seslendirme,Yabancı,Türkçe,Film
+Animasyon|Çizgi Film,Çizim,Bilgisayar,Karakter,Çocuk
+Aksiyon|Kovalamaca,Dövüş,Patlama,Hareketli,Film
+Belgesel|Gerçek,Doğa,Anlatıcı,Film,Hayvan
+Sezon Finali|Dizi,Son,Bölüm,Heyecan,Yaz
+Dizi|Bölüm,Sezon,Televizyon,Final,Oyuncu
+Reyting|Sayı,Dizi,İzlenme,Televizyon,Ölçüm
+Replik|Söz,Oyuncu,Film,Cümle,Diyalog
+Gişe|Bilet,Hasılat,Sinema,Rekor,Para
+Kostüm|Giysi,Karakter,Cadılar Bayramı,Kıyafet,Oyuncu
+Dublör|Tehlikeli,Sahne,Oyuncu,Yerine,Atlamak
+Patlamış Mısır|Sinema,Atıştırmak,Tuzlu,Tereyağı,Kova
+Jenerik|Film,Sonunda,İsimler,Müzik,Başlangıç
+Kurgu|Montaj,Film,Kesmek,Hayal,Hikaye
+Klip|Şarkı,Video,Müzik,Çekim,Şarkıcı`,
+"Teknoloji": `Telefon|Aramak,Cep,Mobil,Ekran,Numara
+Klavye|Tuş,Yazmak,Bilgisayar,Fare,Harf
+İnternet|Ağ,Bağlantı,Modem,Site,Çevrimiçi
+Yapay Zeka|Robot,Makine,Akıllı,Öğrenmek,Sohbet
+Şarj|Pil,Kablo,Priz,Batarya,Doldurmak
+Wi-Fi|Kablosuz,Modem,İnternet,Şifre,Sinyal
+Uygulama|Telefon,İndirmek,Mağaza,Program,Ekran
+Şifre|Hesap,Giriş,Gizli,Harf,Unutmak
+Bluetooth|Kablosuz,Kulaklık,Eşleşmek,Bağlantı,Yakın
+Robot|Makine,Metal,Otomatik,Programlanmış,Yapay
+Drone|Uçmak,Kumanda,Pervane,Kamera,Havadan
+Ekran|Dokunmatik,Telefon,Televizyon,Görüntü,Parlaklık
+Bilgisayar|Laptop,Masaüstü,Klavye,Fare,Monitör
+Dosya|Klasör,Kaydetmek,Belge,Bilgisayar,Yüklemek
+Yazılım|Kod,Program,Geliştirici,Bilgisayar,Uygulama
+Sosyal Medya|Paylaşmak,Takipçi,Beğeni,Hesap,Fotoğraf
+Güncelleme|Yeni,Sürüm,Yüklemek,Telefon,Program
+Hacker|Bilgisayar,Siber,Saldırı,Şifre,Korsan
+Kulaklık|Müzik,Kulak,Ses,Kablosuz,Dinlemek
+Pil|Şarj,Batarya,Enerji,Telefon,Bitmek
+Mikrofon|Ses,Konuşmak,Kayıt,Kulaklık,Şarkıcı
+Sunucu|Server,Bilgisayar,Veri,İnternet,Hizmet
+Bulut|Depolama,Veri,İnternet,Yedek,Gökyüzü
+Hoparlör|Ses,Müzik,Bluetooth,Yüksek,Dinlemek
+Elektrikli Araba|Şarj,Benzin,Pil,Sessiz,Motor
+Akıllı Saat|Bilek,Adım,Bildirim,Nabız,Zaman`,
+"Günlük Yaşam": `Alarm|Uyanmak,Sabah,Saat,Çalmak,Ses
+Asansör|Kat,Düğme,Bina,Yukarı,Merdiven
+Market|Alışveriş,Sepet,Kasa,Ürün,Fiyat
+Otobüs|Durak,Şoför,Yolcu,Bilet,Toplu
+Dolap|Kıyafet,Mutfak,Kapı,Raf,Eşya
+Buzdolabı|Soğuk,Yemek,Dondurucu,Mutfak,Süt
+Çamaşır Makinesi|Yıkamak,Deterjan,Kirli,Temiz,Sıkmak
+Süpürge|Temizlik,Toz,Halı,Elektrik,Yer
+Şemsiye|Yağmur,Islanmak,Açmak,Sap,Güneş
+Anahtar|Kapı,Kilit,Cep,Açmak,Ev
+Diş Fırçası|Macun,Ağız,Temizlemek,Sabah,Kıl
+Havlu|Banyo,Kurulanmak,Islak,Duş,Plaj
+Yastık|Yatak,Uyumak,Baş,Yumuşak,Battaniye
+Kahvaltı|Sabah,Yumurta,Çay,Peynir,Öğün
+Trafik|Araba,Yol,Sıkışmak,Korna,Işık
+Taksi|Sarı,Yolcu,Şoför,Ücret,Araba
+Kargo|Paket,Kurye,Teslimat,Posta,Sipariş
+Apartman|Bina,Kat,Komşu,Daire,Yönetici
+Komşu|Yan,Apartman,Kapı,Mahalle,Ziyaret
+Çöp|Atmak,Kutu,Poşet,Temizlik,Kirli
+Ütü|Kıyafet,Buhar,Kırışık,Düzleştirmek,Sıcak
+Pazar|Sebze,Meyve,Tezgah,Satıcı,Hafta
+Saç Kurutma Makinesi|Fön,Islak,Sıcak,Hava,Kuaför
+Kuaför|Saç,Kesmek,Berber,Boyamak,Makas
+Fatura|Ödemek,Elektrik,Su,Ay,Kağıt
+Misafir|Ev,Ziyaret,Davet,Çay,Konuk`,
+"Yemek": `Baklava|Fıstık,Şerbet,Tatlı,Gaziantep,Hamur
+Simit|Susam,Halka,Fırın,Seyyar,Çay
+Çay|Bardak,Demlik,Sıcak,Rize,Şeker
+Kebap|Et,Izgara,Şiş,Adana,Lavaş
+Lahmacun|İnce,Hamur,Kıyma,Limon,Maydanoz
+Mantı|Hamur,Yoğurt,Kayseri,Küçük,Kıyma
+Pide|Hamur,Fırın,Kayık,Peynir,Kıymalı
+Döner|Et,Dürüm,Dönen,Tavuk,Lavaş
+Pilav|Pirinç,Tane,Nohutlu,Tavuk,Garnitür
+Çorba|Kaşık,Sıcak,Mercimek,Başlangıç,Kase
+Dondurma|Soğuk,Külah,Yaz,Maraş,Çilek
+Çikolata|Kakao,Tatlı,Bar,Süt,Kahverengi
+Kahve|Fincan,Türk,Kafein,Telve,Sabah
+Salata|Marul,Domates,Sebze,Yeşil,Zeytinyağı
+Makarna|İtalyan,Spagetti,Sos,Haşlamak,Erişte
+Pizza|İtalyan,Dilim,Peynir,Hamur,Sucuk
+Hamburger|Köfte,Ekmek,Patates,Büyük,Sos
+Börek|Yufka,Peynir,Fırın,Hamur,Kat
+Kuru Fasulye|Pilav,Baklagil,Beyaz,Kış,Et
+İskender|Bursa,Yoğurt,Tereyağı,Pide,Döner
+Menemen|Yumurta,Domates,Biber,Kahvaltı,Tava
+Künefe|Peynir,Hatay,Şerbet,Tatlı,Kadayıf
+Karpuz|Yaz,Kırmızı,Çekirdek,Meyve,Yeşil
+Muz|Sarı,Meyve,Kabuk,Maymun,Tropik
+Zeytin|Yağ,Siyah,Yeşil,Kahvaltı,Ağaç
+Turşu|Ekşi,Salamura,Kavanoz,Lahana,Salatalık`,
+"Spor": `Futbol|Top,Gol,Kale,Maç,Takım
+Basketbol|Pota,Smaç,Top,Sayı,Potaya
+Voleybol|File,Servis,Smaç,Top,Set
+Tenis|Raket,Kort,Servis,Top,File
+Yüzme|Havuz,Su,Kulaç,Mayo,Deniz
+Maraton|Koşu,Kilometre,Yarış,Uzun,Bitiş
+Penaltı|Gol,Nokta,Kaleci,Futbol,Şut
+Kaleci|Gol,Kale,Eldiven,Futbol,Kurtarmak
+Hakem|Düdük,Maç,Kart,Karar,Faul
+Ofsayt|Futbol,Bayrak,Hakem,Pozisyon,Gol
+Şampiyon|Kupa,Birinci,Kazanmak,Lig,Madalya
+Antrenör|Hoca,Çalıştırmak,Takım,Teknik,Maç
+Stadyum|Tribün,Maç,Taraftar,Saha,Futbol
+Forma|Takım,Numara,Giymek,Futbolcu,Renk
+Boks|Eldiven,Yumruk,Ring,Dövüş,Nakavt
+Güreş|Yağlı,Pehlivan,Minder,Kırkpınar,Sırt
+Okçuluk|Ok,Yay,Hedef,Atmak,Nişan
+Jimnastik|Akrobasi,Minder,Takla,Beceri,Esneklik
+Kayak|Kar,Pist,Dağ,Kış,Sopa
+Bisiklet|Pedal,İki Teker,Sele,Sürmek,Gidon
+Golf|Çim,Sopa,Delik,Top,Saha
+Yoga|Esneme,Nefes,Meditasyon,Mat,Duruş
+Kondisyon|Form,Antrenman,Salon,Dayanıklılık,Egzersiz
+Dalış|Su,Deniz,Tüp,Derin,Balık
+Satranç|Taş,Şah,Vezir,Tahta,Hamle
+Atletizm|Koşu,Pist,Atlama,Disk,Cirit
+Tırmanış|Dağ,Duvar,Halat,Yukarı,Zirve`
+};
+const ALL_CARDS = [];
+for (const [c, raw] of Object.entries(CAT_RAW))
+  raw.trim().split('\n').forEach(l => { const [w, t] = l.split('|'); ALL_CARDS.push({ w: w.trim(), t: t.split(',').map(x => x.trim()).filter(Boolean), c }); });
+
+/* ---------- Türkçe eşleştirici ---------- */
+const TRMAP = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u', 'â': 'a', 'î': 'i', 'û': 'u' };
+function fold(s) {
+  return String(s).toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, c => TRMAP[c]).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const SUF = new Set(['', 'i', 'u', 'a', 'e', 'in', 'un', 'da', 'de', 'ta', 'te', 'dan', 'den', 'tan', 'ten', 'la', 'le', 'lar', 'ler', 'nin', 'nun', 'im', 'um', 'si', 'su']);
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let p = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; }
+  return p[n];
+}
+/* tok: söylenen kelime, w: hedef/yasaklı kök (ikisi de fold edilmiş) */
+function wordMatch(tok, w, o) {
+  if (tok === w) return true;
+  const L = w.length;
+  if (L <= 3) return tok.startsWith(w) && SUF.has(tok.slice(L));
+  const vars = [w]; if (L >= 5 && /[ptck]$/.test(w)) vars.push(w.slice(0, -1));
+  for (const v of vars) if (tok.startsWith(v) && tok.length <= v.length + 6) return true;
+  if (o.rev && tok.length >= 4 && w.startsWith(tok) && w.length - tok.length <= 3) return true;
+  if (o.fuzzy && L >= 6 && Math.abs(tok.length - L) <= 1 && lev(tok, w) <= (L >= 9 ? 2 : 1)) return true;
+  return false;
+}
+function phraseIn(tokens, phrase, o) {
+  const pt = fold(phrase).split(' ').filter(Boolean); if (!pt.length) return false;
+  for (let i = 0; i + pt.length <= tokens.length; i++) {
+    let ok = true; for (let j = 0; j < pt.length; j++) if (!wordMatch(tokens[i + j], pt[j], o)) { ok = false; break; }
+    if (ok) return true;
+  }
+  return false;
+}
+const tokensOf = t => fold(t).split(' ').filter(Boolean);
+/* Anlatıcı yasaklı (veya hedefin kendisi/parçası) söyledi mi? Eşleşen ifadeyi döndürür. */
+function checkTaboo(text, card) {
+  const tk = tokensOf(text); if (!tk.length) return null;
+  const list = card.t.slice();
+  list.push(card.w);
+  fold(card.w).split(' ').forEach(p => { if (p.length >= 3) list.push(p); });
+  for (const x of list) if (phraseIn(tk, x, { rev: true })) return x;
+  return null;
+}
+/* Tahminci hedefi doğru söyledi mi? */
+function checkGuess(text, card) {
+  const tk = tokensOf(text); if (!tk.length) return false;
+  return phraseIn(tk, card.w, { fuzzy: true });
+}
+const meaningful = t => fold(t).replace(/\s/g, '').length >= 3;
+
+/* ---------- Oyun motoru (host cihazında çalışır) ---------- */
+let G = null; const VS = {};
+const ENG = { emit: () => {}, save: () => {}, now: () => Date.now() };
+const NOW = () => ENG.now();
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const DEFAULTS = () => ({ duration: 90, mode: 'score', target: 15, rounds: 3, passLimit: 3, passPenalty: 0, tabooPenalty: 1, voice: true, cats: Object.keys(CAT_RAW) });
+
+function newGame(code, pid, custom) {
+  return { code, hostPid: pid, phase: 'lobby', players: {}, settings: DEFAULTS(), teamNames: ['A Takımı', 'B Takımı'], scores: [0, 0], turnNo: 0, tc: [0, 0], cur: null, summary: null, queue: [], seen: [], custom: custom || [], stats: {}, flashN: 0, flash: null, lastAct: 0, created: NOW() };
+}
+function addPlayer(pid, name) {
+  const ex = G.players[pid];
+  if (ex) { ex.conn = true; ex.last = NOW(); if (name) ex.name = name.slice(0, 14); return; }
+  const cnt = [0, 0]; Object.values(G.players).forEach(p => cnt[p.team]++);
+  G.players[pid] = { id: pid, name: (name || 'Oyuncu').slice(0, 14), team: cnt[0] <= cnt[1] ? 0 : 1, conn: true, last: NOW() };
+  G.stats[pid] = { ok: 0, taboo: 0, pass: 0, guess: 0, turns: 0 };
+}
+const pool = () => ALL_CARDS.filter(c => G.settings.cats.includes(c.c)).concat(G.custom);
+function poolSize() { return pool().length; }
+function draw() {
+  if (!G.queue.length) { let p = pool(); if (!p.length) p = ALL_CARDS; G.queue = shuffle(p.filter(c => !G.seen.includes(c.w))); if (!G.queue.length) { G.seen = []; G.queue = shuffle(p); } }
+  const c = G.queue.shift(); G.seen.push(c.w); return c;
+}
+function pickDescriber(team) {
+  let m = Object.values(G.players).filter(p => p.team === team && p.conn);
+  if (!m.length) m = Object.values(G.players).filter(p => p.team === team);
+  if (!m.length) return null;
+  const p = m[G.tc[team] % m.length]; G.tc[team]++; return p.id;
+}
+function startPrep() {
+  const team = G.turnNo % 2, d = pickDescriber(team);
+  G.cur = { team, describer: d, card: null, running: false, startAt: 0, endsAt: 0, passes: 0, pts: 0, log: [], n: { ok: 0, taboo: 0, pass: 0 } };
+  G.phase = 'prep';
+}
+function begin() {
+  const c = G.cur, now = NOW();
+  c.card = draw(); c.running = true; c.startAt = now + 3000; c.endsAt = c.startAt + G.settings.duration * 1000; G.phase = 'turn';
+  Object.values(VS).forEach(s => { s.base = s.seen; s.pend = null; });
+}
+function endCond() {
+  const s = G.scores, tie = s[0] === s[1], round = G.turnNo / 2;
+  if (G.settings.mode === 'score') return Math.max(s[0], s[1]) >= G.settings.target && !tie;
+  return round >= G.settings.rounds && !tie;
+}
+function endTurn() {
+  const c = G.cur; if (!c) return;
+  if (G.stats[c.describer]) G.stats[c.describer].turns++;
+  G.turnNo++;
+  const complete = G.turnNo % 2 === 0;
+  G.summary = { team: c.team, describer: c.describer, pts: c.pts, n: c.n, log: c.log.map(e => ({ w: e.w, r: e.r, d: e.d })), final: complete && endCond() };
+  c.running = false; G.phase = 'summary';
+}
+function nextTurn() { if (G.summary && G.summary.final) { G.phase = 'end'; } else startPrep(); }
+
+function flash(kind, word, src) { G.flash = { id: ++G.flashN, kind, word: word || '', src: src || 'manual', at: NOW() }; }
+function canAct() { const c = G.cur, n = NOW(); return G.phase === 'turn' && c && c.running && n >= c.startAt && n <= c.endsAt + 400; }
+
+function applyAct(kind, by, matched, src) {
+  if (!canAct()) return false;
+  const c = G.cur, s = G.settings, card = c.card; let d = 0;
+  if (kind === 'ok') d = 1;
+  else if (kind === 'taboo') d = -s.tabooPenalty;
+  else if (kind === 'pass') { if (c.passes >= s.passLimit) return false; c.passes++; d = -s.passPenalty; }
+  else return false;
+  c.pts += d; G.scores[c.team] += d; c.n[kind]++;
+  c.log.push({ w: card.w, r: kind, d, by, src, card });
+  const st = G.stats[c.describer]; if (st) st[kind]++;
+  if (kind === 'ok' && by && by !== c.describer && G.stats[by]) G.stats[by].guess++;
+  flash(kind, kind === 'taboo' ? (matched || '') : (kind === 'ok' ? card.w : ''), src);
+  c.card = draw(); G.lastAct = NOW();
+  Object.values(VS).forEach(v => { v.base = v.seen; v.pend = null; });
+  return true;
+}
+function undo() {
+  if (!canAct()) return false;
+  const c = G.cur; const e = c.log.pop(); if (!e) return false;
+  c.pts -= e.d; G.scores[c.team] -= e.d; c.n[e.r]--; if (e.r === 'pass') c.passes--;
+  const st = G.stats[c.describer]; if (st) st[e.r]--;
+  if (e.r === 'ok' && e.by && e.by !== c.describer && G.stats[e.by]) G.stats[e.by].guess--;
+  G.queue.unshift(c.card); G.seen.pop(); c.card = e.card;
+  flash('undo', '', 'manual'); G.lastAct = NOW();
+  return true;
+}
+/* Sesli veri: doğrulama katmanı */
+function onHeard(pid, m) {
+  const c = G.cur; if (!c || !canAct() || !G.settings.voice) return false;
+  const now = NOW(); if (now < c.startAt || now > c.endsAt) return false;
+  const p = G.players[pid]; if (!p) return false;
+  const role = pid === c.describer ? 'd' : (p.team === c.team ? 'g' : 'o'); if (role === 'o') return false;
+  const st = VS[pid] || (VS[pid] = {});
+  const full = String(m.text || '').slice(0, 300);
+  let text = full;
+  if (st.base && st.base.key === m.key) text = full.slice(Math.min(st.base.len, full.length));
+  st.seen = { key: m.key, len: full.length };
+  if (now - G.lastAct < 900) return false;                 // art arda tetiklemeyi engelle
+  if (!meaningful(text)) return false;                     // çok kısa/anlamsız ses
+  if (m.final && m.conf > 0 && m.conf < 0.45) return false; // düşük güven
+  let matched = null;
+  if (role === 'd') matched = checkTaboo(text, c.card);
+  else if (checkGuess(text, c.card)) matched = c.card.w;
+  if (!matched) { st.pend = null; return false; }
+  const sig = role + ':' + fold(matched);
+  const needFinal = fold(matched).length < 4;
+  if (!m.final) {
+    if (needFinal) return false;                           // kısa kelimelerde sadece kesinleşmiş sonuç
+    if (!(st.pend && st.pend.sig === sig && now - st.pend.t < 2500)) { st.pend = { sig, t: now }; return false; } // art arda 2 ara sonuç
+  }
+  st.pend = null; st.base = { key: m.key, len: full.length };
+  return applyAct(role === 'd' ? 'taboo' : 'ok', pid, role === 'd' ? matched : null, 'voice');
+}
+
+function viewFor(pid) {
+  const now = NOW(), c = G.cur, p = G.players[pid] || {};
+  const role = c ? (pid === c.describer ? 'describer' : (p.team === c.team ? 'guesser' : 'opponent')) : null;
+  const live = !!(c && c.running && G.phase === 'turn');
+  const v = {
+    code: G.code, phase: G.phase, me: pid, host: G.hostPid, isHost: pid === G.hostPid, now,
+    players: Object.values(G.players).map(q => ({ id: q.id, name: q.name, team: q.team, conn: q.conn })),
+    settings: G.settings, teamNames: G.teamNames, scores: G.scores, turnNo: G.turnNo, role,
+    customCount: G.custom.length, cats: Object.keys(CAT_RAW), total: poolSize(),
+    stats: G.phase === 'end' ? G.stats : null,
+    winner: G.phase === 'end' ? (G.scores[0] > G.scores[1] ? 0 : 1) : null,
+    flash: (G.flash && now - G.flash.at < 2500) ? { id: G.flash.id, kind: G.flash.kind, src: G.flash.src, word: (G.flash.kind === 'ok' || role !== 'guesser') ? G.flash.word : '' } : null,
+    summary: (G.phase === 'summary' || G.phase === 'end') ? G.summary : null
+  };
+  if (c) v.cur = { team: c.team, describer: c.describer, running: c.running, startAt: c.startAt, endsAt: c.endsAt, passes: c.passes, pts: c.pts, n: c.n,
+    card: (live && role !== 'guesser' && c.card) ? { w: c.card.w, t: c.card.t, c: c.card.c } : null,
+    log: (role !== 'guesser' && live) ? c.log.map(e => ({ w: e.w, r: e.r })) : null };
+  return v;
+}
+function broadcast() { Object.values(G.players).forEach(p => { if (p.conn) ENG.emit(p.id, viewFor(p.id)); }); ENG.save(G); }
+
+function setSetting(k, v) {
+  const s = G.settings, num = (x, a, b) => Math.max(a, Math.min(b, Math.round(Number(x)) || a));
+  if (k === 'duration') s.duration = num(v, 30, 180);
+  else if (k === 'mode') s.mode = v === 'rounds' ? 'rounds' : 'score';
+  else if (k === 'target') s.target = num(v, 3, 60);
+  else if (k === 'rounds') s.rounds = num(v, 1, 12);
+  else if (k === 'passLimit') s.passLimit = num(v, 0, 10);
+  else if (k === 'passPenalty') s.passPenalty = num(v, 0, 3);
+  else if (k === 'tabooPenalty') s.tabooPenalty = num(v, 0, 3);
+  else if (k === 'voice') s.voice = !!v;
+  else if (k === 'cat') { const i = s.cats.indexOf(v); if (i >= 0) { if (s.cats.length > 1 || G.custom.length) s.cats.splice(i, 1); } else if (CAT_RAW[v]) s.cats.push(v); }
+}
+function handle(pid, m) {
+  if (!G || !m) return;
+  const p = G.players[pid]; if (p) p.last = NOW();
+  const isHost = pid === G.hostPid, c = G.cur;
+  switch (m.t) {
+    case 'ping': return;
+    case 'team': if (p && G.phase === 'lobby' && (m.v === 0 || m.v === 1)) p.team = m.v; break;
+    case 'name': if (p) p.name = String(m.v || 'Oyuncu').slice(0, 14); break;
+    case 'settings': if (isHost && G.phase === 'lobby') setSetting(m.k, m.v); break;
+    case 'addWord': {
+      const w = String(m.w || '').trim().slice(0, 30), t = String(m.tb || '').split(',').map(x => x.trim().slice(0, 24)).filter(Boolean).slice(0, 6);
+      if (w.length >= 2 && t.length >= 1 && G.custom.length < 200 && !G.custom.some(x => fold(x.w) === fold(w))) { const card = { w, t, c: 'Özel' }; G.custom.push(card); G.queue.splice(Math.floor(Math.random() * (G.queue.length + 1)), 0, card); }
+      break; }
+    case 'clearWords': if (isHost) { G.custom = []; G.queue = G.queue.filter(x => x.c !== 'Özel'); } break;
+    case 'start': {
+      if (!isHost || G.phase !== 'lobby') break;
+      const cnt = [0, 0]; Object.values(G.players).forEach(q => { if (q.conn) cnt[q.team]++; });
+      if (cnt[0] < 1 || cnt[1] < 1) break;
+      G.queue = shuffle(pool()); G.seen = []; G.scores = [0, 0]; G.turnNo = 0; G.tc = [0, 0];
+      Object.keys(G.stats).forEach(k => G.stats[k] = { ok: 0, taboo: 0, pass: 0, guess: 0, turns: 0 });
+      startPrep(); break; }
+    case 'ready': if (G.phase === 'prep' && c && (pid === c.describer || isHost)) begin(); break;
+    case 'skip': if (isHost && G.phase === 'prep') { const team = c.team; G.cur = null; const d = pickDescriber(team); startPrep(); G.cur.describer = d || G.cur.describer; G.turnNo = G.turnNo; } break;
+    case 'act': {
+      if (!c || !canAct()) break;
+      const role = pid === c.describer ? 'd' : (p && p.team === c.team ? 'g' : 'o');
+      if (role === 'g' && !isHost) break;
+      if (m.k === 'undo') undo(); else applyAct(m.k, pid, null, 'manual'); break; }
+    case 'next': if (G.phase === 'summary' && (isHost || (c && pid === c.describer))) nextTurn(); break;
+    case 'heard': if (!onHeard(pid, m)) return; break;
+    case 'restart': if (isHost) { G.phase = 'lobby'; G.cur = null; G.summary = null; G.scores = [0, 0]; G.turnNo = 0; G.tc = [0, 0]; G.queue = []; G.seen = []; } break;
+    case 'leave': if (p && !isHost) { if (G.phase === 'lobby') delete G.players[pid]; else p.conn = false; } break;
+  }
+  broadcast();
+}
+function tick() {
+  if (!G) return; const now = NOW(); let ch = false;
+  if (G.phase === 'turn' && G.cur && G.cur.running && now >= G.cur.endsAt) { endTurn(); ch = true; }
+  Object.values(G.players).forEach(p => { if (p.id !== G.hostPid && p.conn && now - p.last > 12000) { p.conn = false; ch = true; } });
+  if (ch) broadcast();
+}
+if (typeof module !== 'undefined') module.exports = { fold, checkTaboo, checkGuess, ALL_CARDS };
+</script>
+<script>
+/* ================= UYGULAMA: AĞ (PeerJS/WebRTC) + SES + ARAYÜZ ================= */
+const $app = document.getElementById('app'), $fl = document.getElementById('flash');
+const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const CODE_CH = 'ABCDEFGHJKLMNPRSTUVYZ23456789', PEER_PREFIX = 'tabu-tr-';
+const newCode = () => Array.from({ length: 4 }, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join('');
+const ME = Object.assign({ pid: uid(), name: '' }, LS.get('tabu_me') || {}); LS.set('tabu_me', ME);
+
+let V = null, mode = 'home', netState = 'idle', netMsg = '', offset = 0, peer = null, hconn = null, retryT = null, joinCode = '';
+const CONNS = {};
+const teamName = t => V ? V.teamNames[t] : '';
+const isHostMode = () => mode === 'host';
+
+/* ---------- ses efektleri / titreşim ---------- */
+let AC = null;
+function unlockAudio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+function beep(f, d, type, when) { if (!AC) return; try { const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.value = f; g.gain.value = .15; o.connect(g); g.connect(AC.destination); const t = AC.currentTime + (when || 0); o.start(t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.stop(t + d); } catch (e) {} }
+const SFX = { ok() { beep(660, .12, 'sine'); beep(880, .18, 'sine', .12); }, taboo() { beep(180, .35, 'sawtooth'); }, pass() { beep(440, .12, 'triangle'); }, tick() { beep(900, .06, 'square'); }, end() { beep(520, .2); beep(390, .2, 'sine', .2); beep(260, .4, 'sine', .4); }, undo() { beep(500, .1); } };
+const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+document.addEventListener('pointerdown', unlockAudio, { once: false });
+
+/* ---------- ağ ---------- */
+function send(m) {
+  if (isHostMode()) { handle(ME.pid, m); return; }
+  if (hconn && hconn.open) { try { hconn.send(m); } catch (e) {} }
+}
+ENG.emit = (pid, view) => {
+  if (pid === ME.pid) { onState(view); return; }
+  const c = CONNS[pid]; if (c && c.open) { try { c.send({ t: 'state', v: view }); } catch (e) {} }
+};
+ENG.save = g => { clearTimeout(ENG._st); ENG._st = setTimeout(() => LS.set('tabu_host', { g, at: Date.now() }), 400); };
+
+function setNet(s, msg) { netState = s; netMsg = msg || ''; render(); }
+
+function startHost(code, resumeG) {
+  mode = 'host'; ME.name = ME.name || 'Host'; setNet('connecting', 'Oda kuruluyor…');
+  if (peer) { try { peer.destroy(); } catch (e) {} }
+  let tries = 0;
+  const open = c => {
+    peer = new Peer(PEER_PREFIX + c, { debug: 0 });
+    peer.on('open', () => {
+      if (resumeG) { G = resumeG; G.code = c; Object.values(G.players).forEach(p => { p.conn = p.id === ME.pid; p.last = NOW(); }); }
+      else { G = newGame(c, ME.pid, LS.get('tabu_custom') || []); }
+      addPlayer(ME.pid, ME.name); history.replaceState(null, '', '#oda=' + c);
+      setNet('ok'); broadcast();
+      clearInterval(ENG._tk); ENG._tk = setInterval(tick, 250);
+    });
+    peer.on('connection', conn => {
+      let pid = null;
+      conn.on('data', m => {
+        if (!m) return;
+        if (m.t === 'hello') {
+          pid = String(m.pid || '').slice(0, 20); if (!pid) return;
+          CONNS[pid] = conn; addPlayer(pid, m.name); broadcast(); return;
+        }
+        if (pid) handle(pid, m);
+      });
+      const gone = () => { if (pid && CONNS[pid] === conn) { delete CONNS[pid]; if (G.players[pid]) { G.players[pid].conn = false; broadcast(); } } };
+      conn.on('close', gone); conn.on('error', gone);
+    });
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+    peer.on('error', e => {
+      if (e.type === 'unavailable-id') {
+        if (resumeG && tries++ < 6) { setTimeout(() => open(c), 2500); setNet('connecting', 'Önceki oda yeniden açılıyor…'); }
+        else if (!resumeG) { open(newCode()); }
+        else setNet('error', 'Oda kodu kullanımda. Yeni oda kurun.');
+      } else if (e.type !== 'peer-unavailable') setNet('error', 'Bağlantı servisine ulaşılamadı (' + e.type + '). İnterneti kontrol edin.');
+    });
+  };
+  open(code);
+}
+function startClient(code) {
+  mode = 'client'; joinCode = code; ME.name = ME.name || 'Oyuncu'; connectClient();
+}
+function connectClient() {
+  clearTimeout(retryT);
+  if (peer) { try { peer.destroy(); } catch (e) {} } hconn = null;
+  setNet(V ? 'lost' : 'connecting', V ? 'Bağlantı koptu, yeniden bağlanıyor…' : 'Odaya bağlanılıyor…');
+  peer = new Peer({ debug: 0 });
+  const retry = () => { clearTimeout(retryT); retryT = setTimeout(connectClient, 2500); };
+  peer.on('open', () => {
+    const c = peer.connect(PEER_PREFIX + joinCode, { reliable: true });
+    hconn = c;
+    c.on('open', () => { c.send({ t: 'hello', pid: ME.pid, name: ME.name }); setNet('ok'); LS.set('tabu_last', { code: joinCode }); startPing(); });
+    c.on('data', m => { if (m && m.t === 'state') onState(m.v); });
+    c.on('close', () => { setNet('lost', 'Bağlantı koptu, yeniden bağlanıyor…'); retry(); });
+    c.on('error', () => { setNet('lost', 'Bağlantı hatası, yeniden deneniyor…'); retry(); });
+    setTimeout(() => { if (!c.open && mode === 'client') { setNet(V ? 'lost' : 'error', V ? 'Bağlantı koptu, yeniden bağlanıyor…' : 'Oda bulunamadı. Kodu kontrol edin.'); retry(); } }, 9000);
+  });
+  peer.on('error', e => { if (e.type === 'peer-unavailable') { setNet(V ? 'lost' : 'error', V ? 'Host bulunamadı, bekleniyor…' : 'Oda bulunamadı. Kodu kontrol edin.'); } else setNet('lost', 'Bağlantı sorunu, yeniden deneniyor…'); retry(); });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+}
+function startPing() { clearInterval(startPing.t); startPing.t = setInterval(() => { if (hconn && hconn.open) { try { hconn.send({ t: 'ping' }); } catch (e) {} } }, 3000); }
+function leaveRoom() {
+  if (!isHostMode()) send({ t: 'leave' });
+  clearInterval(ENG._tk); clearInterval(startPing.t); try { peer && peer.destroy(); } catch (e) {}
+  Voice.stop(); LS.del('tabu_host'); LS.del('tabu_last'); V = null; G = null; mode = 'home'; netState = 'idle'; history.replaceState(null, '', location.pathname); render();
+}
+
+/* ---------- ses tanıma ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const Voice = {
+  supported: !!SR, on: false, rec: null, sid: 0, err: '', last: '',
+  start() {
+    if (!SR) { Voice.err = 'Bu tarayıcı ses tanımayı desteklemiyor. Tuşlarla oynayın.'; render(); return; }
+    Voice.on = true; Voice.err = ''; Voice.boot(); render();
+  },
+  boot() {
+    try { if (Voice.rec) Voice.rec.abort(); } catch (e) {}
+    const r = new SR(); Voice.rec = r; r.lang = 'tr-TR'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+    r.onstart = () => { Voice.sid++; };
+    r.onresult = e => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i], a = res[0]; if (!a) continue;
+        Voice.last = a.transcript; const el = document.getElementById('heard'); if (el) el.textContent = '🎤 ' + a.transcript;
+        if (V && V.phase === 'turn' && V.cur && V.cur.running && V.settings.voice && (V.role === 'describer' || V.role === 'guesser'))
+          send({ t: 'heard', text: a.transcript, final: res.isFinal, conf: a.confidence || 0, key: Voice.sid + ':' + i });
+      }
+    };
+    r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { Voice.on = false; Voice.err = 'Mikrofon izni verilmedi. Tuşlarla oynayabilirsiniz.'; render(); } };
+    r.onend = () => { if (Voice.on) setTimeout(() => { try { r.start(); } catch (e) { try { Voice.boot(); } catch (_) {} } }, 300); };
+    try { r.start(); } catch (e) {}
+  },
+  stop() { Voice.on = false; try { Voice.rec && Voice.rec.abort(); } catch (e) {} Voice.rec = null; }
+};
+
+/* ---------- durum alma ---------- */
+let lastFlash = -1, lastPhaseSeen = '', wl = null;
+function onState(v) {
+  offset = v.now - Date.now(); const prev = V; V = v;
+  if (v.flash && v.flash.id !== lastFlash) {
+    const fresh = lastFlash !== -1 || true; lastFlash = v.flash.id;
+    if (fresh) showFlash(v.flash);
+  } else if (!v.flash && lastFlash === -1) lastFlash = 0;
+  if (v.phase === 'summary' && lastPhaseSeen !== 'summary') SFX.end();
+  if (v.phase === 'turn' && lastPhaseSeen !== 'turn') { try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => wl = l).catch(() => {}); } catch (e) {} }
+  lastPhaseSeen = v.phase; render();
+}
+let flT = null;
+function showFlash(f) {
+  const txt = { ok: '✔ DOĞRU', taboo: '✖ YASAKLI!', pass: '⏭ PAS', undo: '↩ GERİ ALINDI' }[f.kind] || '';
+  let sub = f.kind === 'ok' ? f.word : (f.kind === 'taboo' ? (f.word ? 'söylenen: ' + f.word : '') : '');
+  if (f.src === 'voice') sub += (sub ? ' · ' : '') + '🎤 sesle algılandı';
+  $fl.className = 'show ' + f.kind; $fl.innerHTML = esc(txt) + (sub ? '<small>' + esc(sub) + '</small>' : '');
+  (SFX[f.kind] || (() => {}))(); vib(f.kind === 'taboo' ? [80, 40, 80] : 40);
+  clearTimeout(flT); flT = setTimeout(() => { $fl.className = ''; }, 1800);
+}
+
+/* ---------- arayüz ---------- */
+let lastHtml = '';
+function qrSvg(text) { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag(4, 2); } catch (e) { return ''; } }
+const joinUrl = () => location.origin + location.pathname + '#oda=' + (V ? V.code : '');
+function scoreBar() {
+  const c = V.cur, on = t => (c && c.team === t && (V.phase === 'turn' || V.phase === 'prep')) ? 'on' : '';
+  return `<div class="sb"><div class="t0 ${on(0)}"><small>${esc(V.teamNames[0])}</small><b>${V.scores[0]}</b></div><div class="mid"><div id="tm"></div><small>Tur ${Math.floor(V.turnNo / 2) + 1}</small></div><div class="t1 ${on(1)}"><small>${esc(V.teamNames[1])}</small><b>${V.scores[1]}</b></div></div>`;
+}
+const nameOf = id => { const p = V.players.find(x => x.id === id); return p ? p.name : '?'; };
+function banner() { return (netState === 'lost' || netState === 'connecting') && mode === 'client' && V ? `<div class="banner">${esc(netMsg)}</div>` : ''; }
+
+function viewHome() {
+  const hashCode = (location.hash.match(/oda=([A-Z0-9]{4})/i) || [])[1] || '', saved = LS.get('tabu_host'), last = LS.get('tabu_last');
+  const resume = saved && saved.g && saved.g.phase !== 'end' && Date.now() - saved.at < 6 * 3600e3 ? saved.g : null;
+  return `<h1>🎯 Tabu Odası</h1><p class="mut">Aynı odadaki telefonlar oda kodu veya QR ile bağlanır. Anlatıcı yasaklı kelimeleri söylemeden hedefi anlatır.</p>
+  <div class="box"><label><small>Adın</small></label><input type="text" id="nm" maxlength="14" placeholder="Örn. Ayşe" value="${esc(ME.name)}" autocomplete="off"></div>
+  ${netState === 'error' ? `<div class="banner">${esc(netMsg)}</div>` : ''}${netState === 'connecting' ? `<div class="banner" style="background:#334">${esc(netMsg)}</div>` : ''}
+  <div class="box"><button class="btn pri" data-a="host">➕ Yeni Oda Kur</button>${resume ? `<button class="btn" data-a="resume">↻ Önceki odaya devam et (${esc(resume.code)})</button>` : ''}</div>
+  <div class="box"><label><small>Oda kodu (4 harf)</small></label><input type="text" id="cd4" maxlength="4" placeholder="ABCD" value="${esc(hashCode.toUpperCase() || (last && last.code) || '')}" style="text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:24px" autocomplete="off"><button class="btn" data-a="join">🚪 Odaya Katıl</button></div>
+  <p class="mut" style="font-size:13px">İpucu: Host QR kodu gösterir; diğer oyuncular telefon kamerasıyla okutup açılan sayfada adını girmesi yeterli. Ses tanıma için mikrofon izni verilmelidir.</p>`;
+}
+function chipsOpts(k, vals, cur, fmt) { return `<div class="chips">${vals.map(x => `<span class="chip ${cur === x ? 'on' : ''}" data-a="set" data-k="${k}" data-v="${x}">${fmt ? fmt(x) : x}</span>`).join('')}</div>`; }
+function viewLobby() {
+  const s = V.settings, H = V.isHost, ro = H ? '' : 'style="pointer-events:none;opacity:.85"';
+  const team = t => `<div class="tcol t${t}"><b>${esc(V.teamNames[t])}</b>${V.players.filter(p => p.team === t).map(p => `<div class="pl ${p.conn ? '' : 'off'} ${p.id === V.me ? 'me' : ''}">${esc(p.name)}${p.id === V.host ? ' 👑' : ''}${p.id === V.me ? ' (sen)' : ''}</div>`).join('')}<button class="btn sm ghost" data-a="team" data-v="${t}">Bu takıma geç</button></div>`;
+  const cnt = [0, 0]; V.players.forEach(p => { if (p.conn) cnt[p.team]++; });
+  const ready = cnt[0] >= 1 && cnt[1] >= 1;
+  return `${banner()}<div class="ctr"><small>Oda kodu</small><div class="code">${esc(V.code)}</div><div class="qr">${qrSvg(joinUrl())}</div><button class="btn sm" data-a="copy">🔗 Bağlantıyı kopyala</button></div>
+  <h2>Takımlar</h2><div class="teams">${team(0)}${team(1)}</div>
+  <h2>Ayarlar ${H ? '' : '<small>(sadece host değiştirir)</small>'}</h2><div class="box" ${ro}>
+  <small>Tur süresi</small>${chipsOpts('duration', [45, 60, 90, 120, 150], s.duration, x => x + ' sn')}
+  <small>Oyun bitişi</small>${chipsOpts('mode', ['score', 'rounds'], s.mode, x => x === 'score' ? 'Hedef puan' : 'Raund sayısı')}
+  ${s.mode === 'score' ? chipsOpts('target', [10, 15, 20, 30], s.target, x => x + ' puan') : chipsOpts('rounds', [2, 3, 5, 8], s.rounds, x => x + ' raund')}
+  <small>Pas hakkı (tur başına)</small>${chipsOpts('passLimit', [0, 1, 3, 5, 10], s.passLimit)}
+  <small>Pas bedeli</small>${chipsOpts('passPenalty', [0, 1], s.passPenalty, x => x ? '−1 puan' : 'Bedelsiz')}
+  <small>Yasaklı cezası</small>${chipsOpts('tabooPenalty', [0, 1, 2], s.tabooPenalty, x => x ? '−' + x + ' puan' : 'Ceza yok')}
+  <small>Sesle otomatik algılama</small>${chipsOpts('voice', [true, false], s.voice, x => x ? 'Açık' : 'Kapalı (sadece tuşlar)')}
+  <small>Kategoriler (${V.total} kart)</small><div class="chips">${V.cats.map(c => `<span class="chip ${s.cats.includes(c) ? 'on' : ''}" data-a="set" data-k="cat" data-v="${esc(c)}">${esc(c)}</span>`).join('')}</div></div>
+  <h2>Özel kelime ekle <small>(${V.customCount} özel kart)</small></h2><div class="box"><input type="text" id="cw" maxlength="30" placeholder="Hedef kelime"><div style="height:8px"></div><input type="text" id="ct" maxlength="120" placeholder="Yasaklılar, virgülle (en az 1, en çok 6)"><button class="btn" data-a="addword">Kelimeyi ekle</button>${H && V.customCount ? '<button class="btn sm ghost" data-a="clearwords">Özel kelimeleri temizle</button>' : ''}</div>
+  ${micBox()}
+  ${H ? `<button class="btn pri" data-a="start" ${ready ? '' : 'disabled'}>▶ Oyunu Başlat</button>${ready ? '' : '<p class="mut ctr">Her takımda en az 1 bağlı oyuncu olmalı.</p>'}` : '<p class="ctr mut">Host oyunu başlatınca ekran değişecek…</p>'}
+  <button class="btn sm ghost" data-a="leave">Odadan çık</button>`;
+}
+function micBox() {
+  return `<div class="box"><button class="btn mic ${Voice.on ? 'on' : ''}" data-a="mic">${Voice.on ? '🎤 Mikrofon açık (kapatmak için dokun)' : '🎤 Mikrofonu aç (sesle oyun için)'}</button>${Voice.err ? `<small class="r-taboo">${esc(Voice.err)}</small>` : (!Voice.supported ? '<small>Bu tarayıcı ses tanımayı desteklemiyor; tuşlarla oynayın.</small>' : '<small>Her oyuncu kendi telefonunda bir kez açar. Anlatıcının ve tahmincilerin telefonları dinler.</small>')}</div>`;
+}
+function viewPrep() {
+  const c = V.cur, me = V.me === c.describer, H = V.isHost;
+  return `${banner()}${scoreBar()}<div class="box ctr"><div class="big">🎙️</div><h2 style="margin:0">${esc(V.teamNames[c.team])} sırası</h2><p>Anlatıcı: <b>${esc(nameOf(c.describer))}</b></p>
+  ${V.role === 'describer' ? '<p>Ekran sadece sana görünecek. Hazır olunca başlat; 3 saniye geri sayım olacak.</p>' : V.role === 'guesser' ? '<p>Tahmin etmeye hazır ol! Kelime ekranında görünmeyecek.</p>' : '<p>Rakip takımdasın: <b>hakem</b> olarak kartı göreceksin, yasaklı kelime söylenirse "Yasaklı" tuşuna basabilirsin.</p>'}</div>
+  ${me ? '<button class="btn pri" data-a="ready">Hazırım — Başlat</button>' : ''}${H && !me ? '<button class="btn" data-a="ready">Host olarak başlat</button><button class="btn ghost" data-a="skip">Anlatıcıyı değiştir</button>' : ''}${micBox()}`;
+}
+function viewTurn() {
+  const c = V.cur, n = c.n, left = V.settings.passLimit - c.passes, card = c.card;
+  let body = '';
+  if (V.role === 'describer') {
+    body = `${card ? `<div class="cardv"><div class="cat">${esc(card.c)}</div><div class="target">${esc(card.w)}</div><ul>${card.t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '<div class="cardv"><div class="target">…</div></div>'}
+    <div class="row"><button class="btn ok" data-a="act" data-v="ok">✔ Doğru</button><button class="btn bad" data-a="act" data-v="taboo">✖ Yasaklı</button></div>
+    <div class="row"><button class="btn" data-a="act" data-v="pass" ${left <= 0 ? 'disabled' : ''}>⏭ Pas (${Math.max(0, left)})</button><button class="btn ghost" data-a="act" data-v="undo">↩ Geri Al</button></div>`;
+  } else if (V.role === 'opponent') {
+    body = `<p class="ctr mut">Hakemsin: anlatıcıyı dinle.</p>${card ? `<div class="cardv mini"><div class="cat">${esc(card.c)}</div><div class="target">${esc(card.w)}</div><ul>${card.t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    <div class="row"><button class="btn bad" data-a="act" data-v="taboo">✖ Yasaklı!</button><button class="btn ghost" data-a="act" data-v="undo">↩ Geri Al</button></div>`;
+  } else {
+    body = `<div class="big">🤔</div><h2 class="ctr">Tahmin et!</h2><p class="ctr mut">${esc(nameOf(c.describer))} anlatıyor. Doğru kelimeyi yüksek sesle söyle.</p>
+    <p class="ctr">✔ Bu turda bilinen: <b>${n.ok}</b></p>`;
+  }
+  return `${banner()}${scoreBar()}<div class="ctr"><small>${V.role === 'describer' ? '🎙️ Anlatıcısın' : V.role === 'guesser' ? '🧠 Tahmincisin' : '⚖️ Hakemsin'} · ${esc(V.teamNames[c.team])}</small></div>
+  ${body}<div class="heard" id="heard">${Voice.on ? '🎤 dinliyor…' : ''}</div>${(V.role !== 'opponent' || true) ? `<button class="btn sm mic ${Voice.on ? 'on' : ''}" data-a="mic">${Voice.on ? '🎤 Mikrofon açık' : '🎤 Mikrofonu aç'}</button>` : ''}`;
+}
+function logList(log) {
+  const ic = { ok: '✔', taboo: '✖', pass: '⏭' }, lb = { ok: 'Bilindi', taboo: 'Yasaklı', pass: 'Pas' };
+  return `<div class="log">${log.length ? log.map(e => `<div><span>${esc(e.w)}</span><span class="r-${e.r}">${ic[e.r]} ${lb[e.r]}${e.d ? ' (' + (e.d > 0 ? '+' : '') + e.d + ')' : ''}</span></div>`).join('') : '<div class="mut">Bu turda kart oynanmadı.</div>'}</div>`;
+}
+function viewSummary() {
+  const s = V.summary, H = V.isHost || V.me === s.describer;
+  return `${banner()}${scoreBar()}<div class="box"><h2 style="margin-top:0">Tur özeti — ${esc(V.teamNames[s.team])}</h2><p>Anlatıcı: <b>${esc(nameOf(s.describer))}</b> · Tur puanı: <b>${s.pts > 0 ? '+' : ''}${s.pts}</b><br><small>✔ ${s.n.ok} bilindi · ✖ ${s.n.taboo} yasaklı · ⏭ ${s.n.pass} pas</small></p>${logList(s.log)}</div>
+  ${H ? `<button class="btn pri" data-a="next">${s.final ? '🏆 Sonucu gör' : 'Sonraki tur ▶'}</button>` : '<p class="ctr mut">Host veya anlatıcı devam ettirecek…</p>'}`;
+}
+function viewEnd() {
+  const w = V.winner, st = V.stats || {}, rows = V.players.map(p => ({ p, s: st[p.id] || { ok: 0, taboo: 0, pass: 0, guess: 0, turns: 0 } }));
+  const best = rows.slice().sort((a, b) => b.s.ok - a.s.ok)[0], guess = rows.slice().sort((a, b) => b.s.guess - a.s.guess)[0];
+  return `${banner()}<div class="ctr"><div class="big">🏆</div><h1>${esc(V.teamNames[w])} kazandı!</h1><p style="font-size:28px;font-weight:900">${V.scores[0]} — ${V.scores[1]}</p></div>
+  <div class="box"><h2 style="margin-top:0">İstatistikler</h2><table><tr><th>Oyuncu</th><th>Anlattı ✔</th><th>Yasaklı ✖</th><th>Pas ⏭</th><th>Tahmin 🧠</th></tr>${rows.map(r => `<tr><td>${esc(r.p.name)}</td><td>${r.s.ok}</td><td>${r.s.taboo}</td><td>${r.s.pass}</td><td>${r.s.guess}</td></tr>`).join('')}</table>
+  ${best && best.s.ok ? `<p>🎙️ En iyi anlatıcı: <b>${esc(best.p.name)}</b></p>` : ''}${guess && guess.s.guess ? `<p>🧠 En çok tahmin: <b>${esc(guess.p.name)}</b></p>` : ''}</div>
+  ${V.isHost ? '<button class="btn pri" data-a="restart">🔄 Yeni oyun (aynı oda)</button>' : ''}<button class="btn ghost" data-a="leave">Odadan çık</button>`;
+}
+function render() {
+  const ae = document.activeElement;
+  if (ae && ae.tagName === 'INPUT' && $app.contains(ae) && !(V && V.phase !== lastRenderPhase)) return;
+  let h;
+  if (!V) h = viewHome(); else if (V.phase === 'lobby') h = viewLobby(); else if (V.phase === 'prep') h = viewPrep(); else if (V.phase === 'turn') h = viewTurn(); else if (V.phase === 'summary') h = viewSummary(); else h = viewEnd();
+  lastRenderPhase = V ? V.phase : 'home';
+  if (h !== lastHtml) { $app.innerHTML = h; lastHtml = h; }
+  updateTimers();
+}
+let lastRenderPhase = 'home';
+function updateTimers() {
+  const tm = document.getElementById('tm'), cd = document.getElementById('cd');
+  if (!V || !V.cur) { if (cd) cd.style.display = 'none'; return; }
+  const now = Date.now() + offset, c = V.cur;
+  if (V.phase === 'turn') {
+    const pre = c.startAt - now;
+    if (pre > 0) { cd.style.display = 'flex'; const n = Math.ceil(pre / 1000); if (cd.textContent != n) { cd.textContent = n; SFX.tick(); } }
+    else cd.style.display = 'none';
+    const rem = Math.max(0, Math.ceil((c.endsAt - now) / 1000)), d = pre > 0 ? V.settings.duration : rem;
+    if (tm) { tm.textContent = Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0'); tm.className = d <= 10 && pre <= 0 ? 'low' : ''; }
+    if (pre <= 0 && rem > 0 && rem <= 5 && updateTimers.last !== rem) { updateTimers.last = rem; SFX.tick(); }
+  } else { cd.style.display = 'none'; if (tm) tm.textContent = V.phase === 'prep' ? V.settings.duration + ' sn' : ''; }
+}
+setInterval(updateTimers, 200);
+document.body.insertAdjacentHTML('beforeend', '<div id="cd"></div>');
+
+/* ---------- olaylar ---------- */
+const val = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+document.addEventListener('focusout', () => setTimeout(() => { const ae = document.activeElement; if (!ae || ae.tagName !== 'INPUT') render(); }, 50));
+$app.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el) return; unlockAudio();
+  const a = el.dataset.a, v = el.dataset.v, k = el.dataset.k;
+  const nm = val('nm'); if (nm) { ME.name = nm.slice(0, 14); LS.set('tabu_me', ME); }
+  switch (a) {
+    case 'host': if (!ME.name) { alert0('Önce adını yaz.'); break; } startHost(newCode()); break;
+    case 'resume': { const sv = LS.get('tabu_host'); if (sv) { ME.name = ME.name || 'Host'; startHost(sv.g.code, sv.g); } break; }
+    case 'join': { const c = val('cd4').toUpperCase(); if (!ME.name) { alert0('Önce adını yaz.'); break; } if (c.length !== 4) { alert0('Oda kodu 4 harf olmalı.'); break; } startClient(c); break; }
+    case 'team': send({ t: 'team', v: +v }); break;
+    case 'set': send({ t: 'settings', k, v: (v === 'true' ? true : v === 'false' ? false : (isNaN(+v) || k === 'mode' || k === 'cat') ? v : +v) }); break;
+    case 'addword': { const w = val('cw'), tb = val('ct'); if (w.length < 2 || !tb) { alert0('Hedef kelime ve en az bir yasaklı gir.'); break; } send({ t: 'addWord', w, tb }); document.getElementById('cw').value = ''; document.getElementById('ct').value = ''; if (isHostMode()) LS.set('tabu_custom', G.custom); break; }
+    case 'clearwords': send({ t: 'clearWords' }); LS.set('tabu_custom', []); break;
+    case 'start': send({ t: 'start' }); break;
+    case 'ready': send({ t: 'ready' }); break;
+    case 'skip': send({ t: 'skip' }); break;
+    case 'act': send({ t: 'act', k: v }); break;
+    case 'next': send({ t: 'next' }); break;
+    case 'restart': send({ t: 'restart' }); break;
+    case 'mic': if (Voice.on) { Voice.stop(); render(); } else Voice.start(); break;
+    case 'copy': { const u = joinUrl(); try { navigator.clipboard.writeText(u); alert0('Bağlantı kopyalandı.'); } catch (e2) { alert0(u); } break; }
+    case 'leave': leaveRoom(); break;
+  }
+});
+function alert0(msg) { $fl.className = 'show pass'; $fl.textContent = msg; clearTimeout(flT); flT = setTimeout(() => { $fl.className = ''; }, 2200); }
+window.addEventListener('hashchange', () => { if (!V) render(); });
+window.addEventListener('online', () => { if (mode === 'client' && netState !== 'ok') connectClient(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && mode === 'client' && (!hconn || !hconn.open)) connectClient(); });
+render();
+</script></body></html>
